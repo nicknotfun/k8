@@ -1,6 +1,19 @@
 #!/bin/bash
 
+set -euo pipefail
+
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 <git-ref>" >&2
+  exit 1
+fi
+
+REF="$1"
+
+echo "Fetching swagger.json for ${REF}..."
+python3 "$SCRIPT_DIR/fetch_swagger.py" "$REF" > "$SCRIPT_DIR/swagger.json"
+
 GEN_DIR=$(mktemp -d 2>/dev/null || mktemp -d -t 'k8')
 
 echo "Generating full client from OpenAPI spec..."

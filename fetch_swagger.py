@@ -3,14 +3,14 @@
 
 This script downloads the upstream swagger.json file for a supplied git ref,
 applies the custom mutations that are checked into this repository, and writes
-the result to swagger.json by default.
+the result to stdout.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
+import sys
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -41,12 +41,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "ref",
         help="Git reference to fetch from (e.g. release-29.0).",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(__file__).resolve().parent / "swagger.json",
-        help="Where to write the mutated swagger.json (default: %(default)s).",
     )
     return parser.parse_args()
 
@@ -112,16 +106,19 @@ def mutate_spec(spec: dict[str, Any]) -> dict[str, Any]:
     return spec
 
 
-def write_spec(spec: dict[str, Any], destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+def encode_spec(spec: dict[str, Any]) -> str:
+    return json.dumps(spec, indent=2)
 
 
 def main() -> None:
     args = parse_args()
     spec = fetch_swagger(args.ref)
     mutated = mutate_spec(spec)
-    write_spec(mutated, args.output)
+    encoded = encode_spec(mutated)
+    try:
+        sys.stdout.write(encoded)
+    except BrokenPipeError:
+        pass
 
 
 if __name__ == "__main__":
